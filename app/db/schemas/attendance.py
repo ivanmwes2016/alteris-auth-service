@@ -17,6 +17,7 @@ CalendarDate = date
 Status = Literal["Present", "Late", "Excused", "Unexcused"]
 RegisterKind = Literal["daily", "lesson"]
 RegisterState = Literal["open", "locked", "future"]
+NoSchoolDayKind = Literal["public", "internal"]
 
 
 class _Camel(BaseModel):
@@ -157,6 +158,7 @@ class NoSchoolDayRead(_Camel):
     id: uuid.UUID
     date: CalendarDate
     reason: str | None = None
+    kind: NoSchoolDayKind
 
 
 class TodayRead(_Camel):
@@ -292,6 +294,8 @@ class TermDatesWrite(_Camel):
 class NoSchoolDayCreate(_Camel):
     date: CalendarDate
     reason: str | None = Field(None, max_length=500)
+    # A public holiday, or the school's own closure.
+    kind: NoSchoolDayKind = "internal"
 
 
 # ---------------------------------------------------------------------------

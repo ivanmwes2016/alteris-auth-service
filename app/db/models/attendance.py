@@ -288,10 +288,17 @@ class CorrectionRequestItem(Base):
 
 
 class NoSchoolDay(Base):
-    """A date within a term when the school is closed: no register gaps that day."""
+    """
+    A date within a term when the school is closed: no register gaps that day.
+
+    `kind` says why: "public" for a public holiday, "internal" for the school's own closure.
+    """
 
     __tablename__ = "no_school_days"
-    __table_args__ = (UniqueConstraint("tenant_id", "date", name="uq_no_school_day_tenant_date"),)
+    __table_args__ = (
+        UniqueConstraint("tenant_id", "date", name="uq_no_school_day_tenant_date"),
+        CheckConstraint("kind IN ('public', 'internal')", name="ck_no_school_day_kind"),
+    )
 
     id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
     tenant_id: Mapped[uuid.UUID] = mapped_column(
@@ -299,6 +306,9 @@ class NoSchoolDay(Base):
     )
     date: Mapped[date_] = mapped_column(Date, nullable=False)
     reason: Mapped[str | None] = mapped_column(Text, nullable=True)
+    kind: Mapped[str] = mapped_column(
+        String, nullable=False, default="internal", server_default="internal"
+    )
     created_by: Mapped[uuid.UUID | None] = mapped_column(
         UUID(as_uuid=True), ForeignKey("users.id", ondelete="SET NULL"), nullable=True
     )

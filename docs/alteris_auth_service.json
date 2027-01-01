@@ -12685,6 +12685,15 @@
               }
             ],
             "title": "Reason"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "public",
+              "internal"
+            ],
+            "title": "Kind",
+            "default": "internal"
           }
         },
         "type": "object",
@@ -12715,12 +12724,21 @@
               }
             ],
             "title": "Reason"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "public",
+              "internal"
+            ],
+            "title": "Kind"
           }
         },
         "type": "object",
         "required": [
           "id",
-          "date"
+          "date",
+          "kind"
         ],
         "title": "NoSchoolDayRead"
       },
