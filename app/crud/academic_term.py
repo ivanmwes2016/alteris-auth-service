@@ -56,7 +56,7 @@ async def update_settings(
 
     settings.labels = data.labels
     settings.current_label = data.currentLabel
-    settings.current_year = data.currentYear
+    settings.set_current_year(data.currentYear)
 
     await db.commit()
     await db.refresh(settings)

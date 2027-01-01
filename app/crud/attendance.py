@@ -386,7 +386,7 @@ async def school_timetable_on(
         label, year = term.label, term.year
     elif not terms:
         settings = await get_term_settings(db, tenant_id=tenant_id)
-        if settings is None or settings.current_label is None or settings.current_year is None:
+        if settings is None or settings.current_label is None:
             return None
         label, year = settings.current_label, settings.current_year
     else:
