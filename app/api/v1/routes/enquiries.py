@@ -20,6 +20,7 @@ class EnquiryPayload(BaseModel):
     tenant_id: UUID
     name: str
     class_applied: str
+    faculty: str | None = None
     parent: str
     phone: str
     email: str
@@ -35,6 +36,7 @@ class EnquiryGetResponse(BaseModel):
     email: str | None
     phone: str
     classApplied: str  # noqa: N815
+    faculty: str | None = None
     stage: str
     date: datetime
     created_at: datetime
@@ -58,6 +60,7 @@ async def create_enquiry(
             tenant_id=payload.tenant_id,
             name=payload.name,
             class_applied=payload.class_applied,
+            faculty=payload.faculty,
             parent=payload.parent,
             phone=payload.phone,
             email=payload.email,
