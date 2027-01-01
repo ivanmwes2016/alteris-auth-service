@@ -15,6 +15,8 @@ class Enquiry(Base):
 
     name = mapped_column(String, nullable=False)
     class_applied = mapped_column(String, nullable=False)
+    # The stream or faculty, if one is chosen; becomes the student's when they're accepted.
+    faculty = mapped_column(String, nullable=True)
 
     parent = mapped_column(String, nullable=True)
     phone = mapped_column(String, nullable=True)
