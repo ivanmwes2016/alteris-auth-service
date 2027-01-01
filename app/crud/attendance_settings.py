@@ -154,7 +154,11 @@ async def add_no_school_day(
 ) -> NoSchoolDayRead:
     require_approver(viewer)
     day = NoSchoolDay(
-        tenant_id=viewer.tenant_id, date=data.date, reason=data.reason, created_by=viewer.user_id
+        tenant_id=viewer.tenant_id,
+        date=data.date,
+        reason=data.reason,
+        kind=data.kind,
+        created_by=viewer.user_id,
     )
     db.add(day)
     try:
