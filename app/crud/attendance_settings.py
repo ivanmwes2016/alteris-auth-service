@@ -34,6 +34,7 @@ from app.db.schemas.attendance import (
     AttendanceSettingsUpdate,
     NoSchoolDayCreate,
     NoSchoolDayRead,
+    NoSchoolDayUpdate,
     PersonRead,
     StaffAccountRead,
     StaffAccountWrite,
@@ -137,6 +138,19 @@ async def replace_term_dates(
     return await list_term_dates(db, viewer.tenant_id)
 
 
+# Public holidays nearly every school takes. The rest start undecided.
+CLOSED_BY_DEFAULT = {"new year's day", "independence day", "christmas day", "boxing day"}
+
+
+def default_school_open(kind: str, reason: str | None) -> bool | None:
+    """False when there's no school on a newly added day, None when the school must decide."""
+    if kind == "internal":
+        return False
+    # Holidays that share a date are saved as "A / B", and ones moved to Monday as "A (observed)".
+    names = (reason or "").lower().replace(" (observed)", "").split(" / ")
+    return False if any(name.strip() in CLOSED_BY_DEFAULT for name in names) else None
+
+
 async def list_no_school_days(
     db: AsyncSession, viewer: Viewer, *, year: int | None
 ) -> list[NoSchoolDayRead]:
@@ -158,6 +172,7 @@ async def add_no_school_day(
         date=data.date,
         reason=data.reason,
         kind=data.kind,
+        school_open=default_school_open(data.kind, data.reason),
         created_by=viewer.user_id,
     )
     db.add(day)
@@ -165,10 +180,31 @@ async def add_no_school_day(
         await db.commit()
     except IntegrityError as exc:
         await db.rollback()
-        raise HTTPException(
-            status.HTTP_409_CONFLICT, "That day is already a no-school day"
-        ) from exc
+        raise HTTPException(status.HTTP_409_CONFLICT, "That day is already on the list") from exc
     return NoSchoolDayRead.model_validate(day)
+
+
+async def set_school_open(
+    db: AsyncSession, viewer: Viewer, day_id: uuid.UUID, data: NoSchoolDayUpdate
+) -> NoSchoolDayRead:
+    """Whether school runs on a public holiday."""
+    require_approver(viewer)
+    day: NoSchoolDay | None = await db.scalar(
+        select(NoSchoolDay).where(
+            NoSchoolDay.id == day_id, NoSchoolDay.tenant_id == viewer.tenant_id
+        )
+    )
+    if day is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "No-school day not found")
+    if day.kind == "internal":
+        raise HTTPException(
+            status.HTTP_422_UNPROCESSABLE_ENTITY,
+            "This is the school's own closure. Remove it if there is school that day.",
+        )
+    day.school_open = data.school_open
+    saved = NoSchoolDayRead.model_validate(day)
+    await db.commit()
+    return saved
 
 
 async def remove_no_school_day(db: AsyncSession, viewer: Viewer, day_id: uuid.UUID) -> None:

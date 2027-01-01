@@ -27,7 +27,7 @@ from enum import Enum
 from zoneinfo import ZoneInfo
 
 from fastapi import BackgroundTasks, HTTPException, status
-from sqlalchemy import ColumnElement, Select, func, select
+from sqlalchemy import ColumnElement, Select, func, or_, select
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -176,8 +176,18 @@ def correction_window_start(today: date, terms: Sequence[TermSpan]) -> date:
 def counts_for_gaps(
     day: date, *, today: date, terms: Sequence[TermSpan], closed: set[date]
 ) -> bool:
-    """A finished school day inside a term that wasn't a no-school day."""
+    """A finished day inside a term when registers were expected (not in `closed`)."""
     return day < today and day not in closed and term_on(day, terms) is not None
+
+
+def no_school_that_day() -> ColumnElement[bool]:
+    """Days known to have no school. Leaves out public holidays not decided yet."""
+    return or_(NoSchoolDay.kind == "internal", NoSchoolDay.school_open.is_(False))
+
+
+def nothing_expected_that_day() -> ColumnElement[bool]:
+    """Days no register or lesson plan is expected, which includes undecided holidays."""
+    return or_(NoSchoolDay.kind == "internal", NoSchoolDay.school_open.is_not(True))
 
 
 def attendance_rate(*, present: int, late: int, absent: int) -> float | None:
@@ -1201,7 +1211,9 @@ async def get_today(db: AsyncSession, viewer: Viewer, day: date | None) -> Today
     day = day or viewer.today
     closed = await db.scalar(
         select(NoSchoolDay).where(
-            NoSchoolDay.tenant_id == viewer.tenant_id, NoSchoolDay.date == day
+            NoSchoolDay.tenant_id == viewer.tenant_id,
+            NoSchoolDay.date == day,
+            no_school_that_day(),
         )
     )
     everyone = await school_roster(db, viewer.tenant_id)

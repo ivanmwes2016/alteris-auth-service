@@ -3,6 +3,7 @@ from datetime import date as date_
 from datetime import datetime, time
 
 from sqlalchemy import (
+    Boolean,
     CheckConstraint,
     Date,
     DateTime,
@@ -289,9 +290,11 @@ class CorrectionRequestItem(Base):
 
 class NoSchoolDay(Base):
     """
-    A date within a term when the school is closed: no register gaps that day.
+    A public holiday ("public") or the school's own closure ("internal").
 
-    `kind` says why: "public" for a public holiday, "internal" for the school's own closure.
+    Some schools teach on public holidays, so `school_open` is theirs to decide: True
+    means a normal school day, False no school, and NULL not decided yet. A closure
+    never has school. Registers are expected only on days known to be open.
     """
 
     __tablename__ = "no_school_days"
@@ -309,6 +312,7 @@ class NoSchoolDay(Base):
     kind: Mapped[str] = mapped_column(
         String, nullable=False, default="internal", server_default="internal"
     )
+    school_open: Mapped[bool | None] = mapped_column(Boolean, nullable=True)
     created_by: Mapped[uuid.UUID | None] = mapped_column(
         UUID(as_uuid=True), ForeignKey("users.id", ondelete="SET NULL"), nullable=True
     )
