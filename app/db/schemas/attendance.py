@@ -159,6 +159,20 @@ class NoSchoolDayRead(_Camel):
     date: CalendarDate
     reason: str | None = None
     kind: NoSchoolDayKind
+    # Whether there's school that day; null while a public holiday isn't decided.
+    school_open: bool | None = None
+
+    @model_validator(mode="after")
+    def _closures_have_no_school(self) -> "NoSchoolDayRead":
+        if self.kind == "internal":
+            self.school_open = False
+        return self
+
+
+class NoSchoolDayUpdate(_Camel):
+    """Null goes back to not decided."""
+
+    school_open: bool | None
 
 
 class TodayRead(_Camel):

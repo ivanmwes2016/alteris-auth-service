@@ -27,6 +27,7 @@ from app.db.schemas.attendance import (
     MarkChangeRead,
     NoSchoolDayCreate,
     NoSchoolDayRead,
+    NoSchoolDayUpdate,
     OverviewRead,
     PushTokenRegistration,
     RegisterKey,
@@ -256,6 +257,14 @@ async def get_no_school_days(
 @router.post("/no-school-days", response_model=NoSchoolDayRead, status_code=status.HTTP_201_CREATED)
 async def add_no_school_day(payload: NoSchoolDayCreate, db: Db, viewer: Viewer) -> NoSchoolDayRead:
     return await attendance_settings.add_no_school_day(db, viewer, payload)
+
+
+@router.patch("/no-school-days/{day_id}", response_model=NoSchoolDayRead)
+async def set_school_open(
+    day_id: uuid.UUID, payload: NoSchoolDayUpdate, db: Db, viewer: Viewer
+) -> NoSchoolDayRead:
+    """Approvers. Whether there's school on a public holiday; null for not decided."""
+    return await attendance_settings.set_school_open(db, viewer, day_id, payload)
 
 
 @router.delete("/no-school-days/{day_id}", status_code=status.HTTP_204_NO_CONTENT)

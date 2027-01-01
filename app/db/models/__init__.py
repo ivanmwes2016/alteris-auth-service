@@ -16,6 +16,7 @@ from .behaviour import (
     BehaviourRecognition,
     StudentBehaviourProfile,
 )
+from .calendar import SchoolEvent
 from .enquiries import Enquiry
 from .invite import Invite
 from .medical_note import (
@@ -95,6 +96,7 @@ __all__ = [
     "SchemeEntry",
     "SchemeOfWork",
     "SchoolClass",
+    "SchoolEvent",
     "SickBayVisit",
     "Staff",
     "StaffAllergy",

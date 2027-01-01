@@ -29,6 +29,7 @@ from app.crud.attendance import (
     attendance_rate,
     counts_for_gaps,
     lesson_spec,
+    nothing_expected_that_day,
     register_key,
     school_roster,
     staff_name,
@@ -255,7 +256,9 @@ async def gaps(db: AsyncSession, viewer: Viewer, *, start: date, end: date) -> G
     closed = set(
         await db.scalars(
             select(NoSchoolDay.date).where(
-                NoSchoolDay.tenant_id == viewer.tenant_id, NoSchoolDay.date.between(start, end)
+                NoSchoolDay.tenant_id == viewer.tenant_id,
+                NoSchoolDay.date.between(start, end),
+                nothing_expected_that_day(),
             )
         )
     )
